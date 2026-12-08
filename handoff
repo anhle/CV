@@ -1,0 +1,348 @@
+# HANDOFF — TOS + AI MARKET INTELLIGENCE ARCHITECTURE
+**Project status:** Architecture agreed; TOS validation and implementation refinement ongoing  
+**Reference date:** December 7, 2026  
+**Purpose:** Continue critical review and development without restarting the design or repeating resolved discussions.
+
+## 1. PROJECT OBJECTIVE
+
+Build a cost-efficient, institutional-style market research workflow using:
+
+- **Thinkorswim (TOS):** Primary technical discovery, market data display, chart analysis, and execution validation.
+- **AI:** Independent information discovery, catalyst verification, expectations analysis, causal reasoning, counter-cases, and thesis reassessment.
+
+The goal is not to automate trading or manufacture hourly opportunities. The goal is to identify conditions that create genuine asymmetry.
+
+The user wants concise, rigorous, token-efficient AI prompts. Avoid duplicating calculations and broad technical scans that TOS can perform.
+
+## 2. AGREED ARCHITECTURE
+
+Use two independent discovery paths that converge on a common qualification process.
+
+### Path A — Technical discovery (TOS-led)
+TOS identifies:
+- Price and volume activity.
+- Premarket movers and liquidity.
+- Historical ADV, ATR, and daily trend context.
+- VWAP and intraday participation.
+- SPY/VIX market regime.
+- Potential entry, stop, and target references.
+
+AI investigates selected candidates rather than repeating the broad scan.
+
+### Path B — Information discovery (AI-led)
+AI independently identifies potentially material:
+- Earnings, guidance, and company announcements.
+- SEC filings and other primary-source disclosures.
+- Analyst or consensus changes, with source and timing verification.
+- Industry, supplier, customer, competitor, and sector developments.
+- Other information that may affect expectations before technical scanners detect a price reaction.
+
+AI must distinguish a newly occurring event from a newly published article describing an old event.
+
+Both paths converge on the same evidence, thesis, and execution checks.
+
+### Three decision gates
+
+**Gate 1 — Evidence integrity**
+- Verify source, publication time, event time, market-data timestamp, and data status.
+- Separate FACT, INTERPRETATION, ASSUMPTION, and UNKNOWN.
+- Missing, stale, or unverified information is not zero and is not proof.
+- Reconcile shared state before issuing or changing cards.
+
+**Gate 2 — Thesis and asymmetry**
+- Identify what changed and why it matters.
+- Compare actual information with prior expectations.
+- Investigate what creates, sustains, and ends the move.
+- Examine dependencies, common causes, the weakest link, and the counter-case.
+- Classify edge as INFORMATION, TECHNICAL, or COMBINED.
+- Assess thesis as INTACT, WEAKENING, UNPROVEN, or BROKEN as appropriate.
+
+**Gate 3 — Execution integrity**
+- Validate current price, quote freshness, spread, liquidity, timing, price structure, and invalidation.
+- TOS is the live-market and execution-validation reference.
+- AI-generated levels are provisional research references, not executable instructions.
+- Failed execution conditions can mean RESEARCH ONLY without necessarily invalidating the underlying thesis.
+
+Monitoring is an ongoing reassessment, not a mandatory fifth decision gate or an hourly trade-generation process.
+
+## 3. IMPORTANT ARCHITECTURAL SAFEGUARDS
+
+1. **Avoid scanner confirmation bias.** Do not require an INFORMATION opportunity to first pass an above-VWAP or momentum scan. A verified information edge may precede conventional technical confirmation.
+2. **Avoid headline chasing.** A compelling headline is not sufficient. Verify materiality, surprise, source, market response, and execution conditions.
+3. **Distinguish unknown from absent.** `CATALYST UNKNOWN` does not mean `NO CATALYST`.
+4. **Edge labels are descriptive, not approval gates.** Do not waste time debating INFORMATION versus COMBINED during fast markets.
+5. **No forced hourly action.** Review existing cards first; investigate new candidates only when new evidence or material conditions justify it.
+6. **Do not manufacture stops.** If a structural stop exceeds the permitted ATR distance, reject the geometry or keep it research-only. Never move the stop closer merely to satisfy an ATR cap.
+7. **Do not treat scanner results as trade approval.** A candidate, a chart level, a catalyst, and a qualified plan are different things.
+
+## 4. TOS SCRIPT INVENTORY
+
+The user has developed the following TOS components.
+
+| Component | Tool / Aggregation | Purpose |
+|---|---|---|
+| Scan Filter A — Daily Context | Stock Hacker / D | Daily liquidity and trend screen |
+| Scan Filter B — PM Activity | Stock Hacker / 1m / EXT ON | Premarket activity and positive move |
+| PM_Stats | Custom Quote / 1m / EXT ON | Price, bid/ask, spread, change, PMH/L, PM volume |
+| Daily_Levels | Custom Quote / D | Previous-session H/L/C, ATR14, SMA20/50, ADV20 |
+| Market_Regime | Custom Quote / 1m / EXT ON | SPY trend and VIX volatility classification |
+| Intraday Scan | Stock Hacker / 5m / EXT OFF | Regular-session candidates above VWAP |
+| Intraday_Stats | Custom Quote / 1m or 5m | Price, bid/ask, spread, change, VWAP distance |
+| v6_Auto_Card_Levels | Chart study / intraday | PMH, opening range, RTH VWAP, provisional entry/stop/target references |
+
+### Scan Filter A — Daily Context
+Original logic:
+- ADV20 >= 1,000,000 shares.
+- ATR14 > 0.
+- Close > SMA20.
+
+It calculates SMA50 but does not currently use it.
+
+The intention is to use completed-session statistics. **Daily-bar indexing before the regular open remains unverified.** Do not blindly add `[1]` or remove it without checking which bar TOS returns before and after the open.
+
+Potential future enhancement: average daily dollar volume may compare securities of different prices more meaningfully than share ADV. Prefer `Average(close * volume, 20)` over simply multiplying current price by ADV20. This is a future enhancement, not a Monday validation requirement.
+
+### Scan Filter B — Premarket Activity
+- Aggregation: 1 minute.
+- Extended hours: ON.
+- Premarket window: 04:00–09:29:59 ET.
+- Premarket volume >= 10,000 shares.
+- Premarket change > 0% and <= 15%.
+- Recursive prior regular-session close is acceptable because this scan runs only premarket.
+- Remove the questionable `GetLastYYYYMMDD()` dependency; use the premarket time condition and current bar.
+
+The fixed 10,000-share floor is a simple first-pass filter, not proof of meaningful liquidity.
+
+### PM_Stats
+- Aggregation: 1 minute.
+- Extended hours: ON.
+- Displays last price, bid/ask, spread, percentage change from prior RTH close, PMH/L, and PM volume.
+- Recursive PM volume and high/low accumulators use `CompoundValue`.
+- PMH/L depend on sufficient extended-hours history being loaded.
+- Current spread does not establish typical spread or quote freshness.
+- Hidden numeric plot may use zero as a fallback for missing data; visible `NA` must remain authoritative.
+
+Prior-close issue:
+- Recursive prior-close capture is suitable for premarket use.
+- It drifts during regular hours if updated on every RTH bar.
+- Daily secondary-period close may be an alternative only after testing Custom Quote compatibility and indexing.
+
+### Daily_Levels
+- Aggregation: Daily.
+- Uses `[1]` for completed-session PrevH/L/C, ATR14, SMA20/50, and ADV20.
+- Must verify premarket indexing. If the current-day daily bar does not yet exist, `[1]` may point to the session before yesterday.
+- Verify output against the daily chart before assuming the offset is correct.
+
+### Market_Regime
+- Aggregation: 1 minute.
+- Extended hours: ON.
+- Uses SPY price and daily SMA20/SMA50, plus VIX price and prior close.
+- Regimes: UNKNOWN, VOLATILE, TREND-UP, TREND-DOWN, RANGE.
+- Rule:
+  `VIX > 25 OR AbsValue(VIX change %) > 15%` => VOLATILE.
+- The absolute-change correction is required; a large VIX decline must also trigger VOLATILE.
+- Non-NaN does not prove a quote is fresh.
+- Daily secondary aggregations and their premarket indexing must be validated in the actual Custom Quote editor.
+
+### Intraday Scan
+- Stock Hacker aggregation: 5 minutes.
+- Extended hours: OFF.
+- Window: 09:45–14:45 ET.
+- Current condition: price above VWAP and volume > 0.
+- Treat this as a broad candidate screen, not a strong participation test or trade signal.
+- Future refinements could include relative volume, dollar volume, and spread quality, but do not add them before validating the existing pipeline.
+- VWAP should represent regular-session VWAP if that is the intended metric.
+
+### Intraday_Stats
+- Custom Quote aggregation: 1 minute or 5 minutes.
+- Displays price, bid/ask, spread, change versus prior RTH close, and percentage distance from VWAP.
+- For RTH VWAP, configure extended-hours behavior consistently with the intended calculation; do not accidentally mix premarket VWAP with RTH VWAP.
+- Recursive prior-close capture drifts during regular hours; validate an alternative before relying on full-session change percentage.
+
+## 5. TOS VALIDATION — DO NOT SKIP
+
+The principal unresolved technical risk is daily-bar indexing and secondary aggregation in Custom Quotes.
+
+Test in TOS on the next regular market session:
+
+1. Before the regular open, compare Daily_Levels `PrevC` with the last completed daily bar's close.
+2. Compare unshifted and `[1]` daily references to determine which actually represents yesterday.
+3. Repeat after the regular session begins, when a current daily bar may exist.
+4. Verify Scan Filter A's ADV20, ATR14, and SMA reference.
+5. Verify PM_Stats prior close against the prior regular-session close.
+6. Check whether `close(symbol = "SPY", period = AggregationPeriod.DAY)` and corresponding VIX references compile in a 1-minute Custom Quote.
+7. Confirm the intended prior daily close and completed moving averages for SPY and VIX.
+8. Verify `AbsValue(vixChg) > 15` catches both upward and downward changes.
+
+Important: TOS documentation and compiler behavior must be checked for the exact tool and configuration. Do not make blanket assumptions that every secondary aggregation is accepted in every Stock Hacker or Custom Quote context.
+
+Do not optimize the scanner until these data-integrity tests pass.
+
+## 6. v6_Auto_Card_Levels — CHART STUDY REVIEW
+
+Purpose:
+- Calculate a provisional entry from the greater of PMH and completed opening-range high.
+- Use opening-range low and RTH VWAP as structural stop references.
+- Calculate a 2:1 target.
+- Suppress entry/stop/target lines when ADV20 is below one million shares.
+
+Inputs include:
+- `minADV20 = 1000000`
+- `hideLinesOnLowADV = yes`
+- `rrMultiple = 2.0`
+- `atrBufferMult = 0.15`
+- `maxRiskATR = 1.0`
+- `showRTHVWAP = yes`
+
+The script uses:
+- PMH: 04:00–09:29:59 ET.
+- Opening range: 09:30–09:44:59 ET.
+- Manual RTH VWAP accumulation.
+- Daily ATR14 and ADV20 using daily secondary aggregations and `[1]`.
+
+Required corrections before accepting the study:
+
+**A. Reject excessive structural risk; do not compress the stop.**
+
+The previous `cappedRisk = Min(rawRisk, maxRiskATR * atr14)` moves the stop closer to entry and can destroy the structural invalidation point.
+
+Instead:
+- Calculate `rawRisk = autoEntry - rawStructStop`.
+- Require `rawRisk > 0`, valid positive ATR, and `rawRisk <= maxRiskATR * atr14`.
+- If the check fails, return invalid levels / WAIT rather than changing the structural stop.
+- Calculate target from the unmodified structural risk only when risk passes.
+
+**B. Distinguish missing ADV from low ADV.**
+
+- `ADV UNKNOWN`: ADV data is missing.
+- `LOW ADV (<1M)`: ADV is present but below the threshold.
+- Only a confirmed ADV >= 1M passes the default gate.
+
+**C. Suppress displayed level numbers as well as lines.**
+
+When `hideLinesOnLowADV = yes`, the label should not continue showing E/S/T while the plots are hidden. Apply the same liquidity condition to the label's E/S/T output.
+
+**D. Pre-open behavior.**
+
+Before 09:45 ET, a PMH-based entry and ATR fallback stop are preliminary references, not completed opening-range levels. Label them as preliminary/premarket rather than implying that the opening-range setup is complete.
+
+**E. Validate aggregation and history.**
+
+Use an intraday chart with sufficient extended-hours history. Prefer 1-minute chart aggregation for accurate PMH and opening-range calculations. Verify daily secondary aggregation and indexing in TOS.
+
+Do not claim the study has compiled or been tested unless it has actually been tested in the user's TOS installation.
+
+## 7. FUTURE AI PROMPT DESIGN
+
+The previous two prompts should evolve away from broad technical scanning.
+
+### Premarket Intelligence Engine
+Input:
+- TOS candidate shortlist and associated data.
+- Independent event/news discovery.
+- User portfolio or watchlist, if provided.
+- Timestamp, source, and data status for each market snapshot.
+
+Responsibilities:
+- Verify catalysts and event timing.
+- Compare actual results or news with expectations.
+- Analyze priced-in risk, causal dependencies, sector context, and counter-case.
+- Identify strong INFORMATION, TECHNICAL, and COMBINED candidates.
+- Produce concise research conclusions and provisional plans only when evidence and execution conditions support them.
+- Do not re-run broad technical scans that TOS already performs.
+
+### Intraday Intelligence Engine
+Input:
+- New TOS candidates.
+- Material changes to candidates.
+- Existing cards and authoritative shared STATE.
+- Fresh data supplied by the user.
+
+Responsibilities:
+- Review existing cards first.
+- Reassess causal thesis and invalidation.
+- Investigate new catalysts or material information.
+- Avoid duplicate full-market scans.
+- Do not force hourly action.
+- Preserve immutable card values and state history.
+- Never infer execution or TOS validation.
+
+### Shared data rules
+- Every material figure needs its source/time and status: REAL-TIME, REAL-TIME (USER-SUPPLIED), DELAYED, ESTIMATED, or UNKNOWN.
+- A timestamp alone does not prove live data.
+- Do not invent prices, levels, quotes, headlines, consensus, timestamps, or state counts.
+- Distinguish FACT, INTERPRETATION, ASSUMPTION, and UNKNOWN.
+- Missing state or incomplete ledger means no new cards.
+- TOS data supplied in a previous snapshot must not be silently presented as current.
+
+## 8. SHARED STATE AND CARD RULES
+
+The project previously established these constraints:
+- Maximum 5 cards issued per day.
+- Maximum 3 active cards.
+- Maximum 2 cards per common underlying cause.
+- Maximum 1 active card per symbol.
+- Dropped and expired cards remain in issued-card history and daily counts.
+- Existing card values are immutable.
+- Unknown or incomplete ledger blocks new card issuance.
+- TOS execution states must be reported exactly as supplied; AI must not infer execution.
+- `PLAN INVALID` does not automatically mean the research card must be dropped.
+- Keep issued-card history, active research cards, and execution status separate.
+
+The shared STATE is the authoritative record for AI-issued cards. Current TOS information and user-reported plan status are authoritative for current market/execution conditions. Never silently reconcile missing state by guessing.
+
+## 9. RECOMMENDED NEXT WORK
+
+Continue in this order:
+
+**Priority 1 — TOS correctness**
+- Validate daily indexing before and after the regular open.
+- Validate secondary-period compatibility in Custom Quotes.
+- Validate prior close, ATR14, ADV20, SPY/VIX daily references.
+- Correct the absolute VIX percentage-change rule.
+- Verify RTH VWAP configuration and intraday scan timing.
+
+**Priority 2 — Finalize chart study**
+- Replace ATR stop compression with risk rejection.
+- Add distinct ADV UNKNOWN and LOW ADV states.
+- Hide E/S/T label values when the liquidity gate suppresses levels.
+- Clearly distinguish preliminary premarket levels from completed opening-range levels.
+
+**Priority 3 — Freeze TOS v6.x**
+- Record exact aggregation and extended-hours settings.
+- Preserve known limitations.
+- Do not add more filters until the current pipeline is validated.
+
+**Priority 4 — Refactor AI prompts**
+- Convert premarket and intraday prompts into intelligence engines.
+- Keep independent event discovery in addition to TOS technical discovery.
+- Remove duplicated indicator math and broad TOS-replicating scans.
+- Keep prompts compact, evidence-driven, and state-safe.
+
+## 10. INSTRUCTIONS TO THE NEXT AI
+
+Act as a critical institutional-level market workflow architect and ThinkScript reviewer.
+
+Do not merely agree with the design or rewrite everything. Identify actual defects, distinguish confirmed issues from hypotheses, and prioritize correctness over adding features.
+
+When reviewing ThinkScript:
+- Verify exact syntax and TOS platform constraints when needed.
+- Explain aggregation, extended-hours, daily-bar indexing, recursion, and missing-data behavior.
+- Never claim compilation or runtime testing without evidence.
+- Provide corrected code in complete, copy-ready form when appropriate.
+- Separate known facts, platform-dependent behavior, and tests the user must run.
+
+When refining AI prompts:
+- Preserve the two-path discovery model.
+- Keep AI focused on information, causality, expectations, and counter-cases.
+- Keep TOS focused on technical discovery, data display, and execution validation.
+- Prevent headline chasing, scanner confirmation bias, and manufactured trade plans.
+- Minimize token usage without removing critical safeguards.
+
+**Governing principle:**
+
+DISCOVER INDEPENDENTLY. VERIFY EVIDENCE. UNDERSTAND CAUSALITY. REQUIRE VALID CONDITIONS. CHALLENGE THE THESIS. NEVER MANUFACTURE ACTION.
+
+CLEAR SEEING IS THE EDGE.
+
+SEE. UNDERSTAND. WAIT. ACT. RELEASE.

@@ -1,54 +1,37 @@
-The architecture I would freeze
-TOS + AI Intelligence Architecture
-Path A: TOS
+This is the structure I would actually use:
+TOS + AI Market Intelligence
+Stage 1 — Discover
 
-Technical discovery
-
-Price · Volume · ADV · ATR · VWAP · Market regime
+TOS technical scans and independent event/news discovery.
 
 
-Path B: AI
+Stage 2 — Investigate
 
-Information discovery
-
-News · Filings · Earnings · Guidance · Industry changes
+AI verifies facts, expectations, catalyst materiality, dependencies and counter-cases.
 
 
+Stage 3 — Qualify
 
-Unified evidence and candidate pool
-
-Gate 1 — Evidence integrity
-
-Verified data, sources, timestamps and state
+Classify INFORMATION, TECHNICAL or COMBINED edge. Determine whether the thesis is INTACT, WEAKENING or UNPROVEN.
 
 
-Gate 2 — Thesis and asymmetry
+Stage 4 — Validate
 
-Catalyst, expectations, causality, dependencies and counter-case
-
-
-Gate 3 — Execution integrity
-
-Live data, liquidity, spread, structure and invalidation
+TOS confirms current price, spread, structure, VWAP, entry conditions and invalidation.
 
 
-TOS monitoring and user decision
+Stage 5 — Monitor
 
-Reassess when evidence or conditions materially change. Never force hourly action.
+Review changes in evidence and conditions. Do not manufacture hourly trades.
 
 
-Final judgment
-Your critique moves the architecture in the right direction. My adjustments are:
-- Keep both discovery paths.
-- Do not require every information edge to wait for conventional technical confirmation.
-- Treat the five stages as a framework, not five mandatory time-consuming steps.
-- Distinguish unknown catalyst from no catalyst.
-- Improve dollar-volume measurement without pretending it measures market depth.
-- Make evidence integrity and state reconciliation non-negotiable.
-- Validate TOS before adding more complexity.
-I'm not a financial advisor; this is a review of the research and screening architecture.
+How I would change your two AI prompts
+Premarket Intelligence Engine
 
-The fundamental principle should be:
-Discover independently. Verify evidence. Understand causality. Require valid execution conditions. Challenge every thesis. Never manufacture action.
+Stop asking AI to scan the entire market for technical candidates. Give it the TOS shortlist plus an independent event-driven discovery task. Prioritize the strongest few candidates, verify catalysts, and investigate possible asymmetry.
 
-That gives you a more efficient system without making it dependent on either a scanner's limitations or AI's narrative confidence.
+Intraday Intelligence Engine
+
+Stop repeating broad market scans. Give it new TOS candidates, material changes to existing candidates, and significant new information. Review existing cards first, preserve their immutable values, and reassess whether the original causal thesis remains intact.
+
+Both prompts should accept missing or delayed TOS data explicitly. Never mistake a pasted snapshot for current market data.
